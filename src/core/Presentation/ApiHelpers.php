@@ -205,7 +205,7 @@ class ApiHelpers {
 
 		return array(
 			'name'   => self::sanitize_pagbank_name( $name ),
-			'email'  => $order->get_billing_email(),
+			'email'  => self::normalize_pagbank_email( $order->get_billing_email() ),
 			'tax_id' => self::get_order_tax_id_api_data( $order ),
 		);
 	}
@@ -265,6 +265,19 @@ class ApiHelpers {
 		$cleaned = is_string( $cleaned ) ? preg_replace( '/\s+/', ' ', $cleaned ) : $name;
 
 		return trim( is_string( $cleaned ) ? $cleaned : $name );
+	}
+
+	/**
+	 * Normalize an e-mail address for the PagBank API.
+	 *
+	 * The PagBank API rejects boleto payloads whose holder e-mail contains
+	 * uppercase letters with a 400 error, while WooCommerce stores the
+	 * billing e-mail exactly as the customer typed it. Lowercase (and trim)
+	 * every e-mail sent in the payload so `customer.email` and the boleto
+	 * `holder.email` stay consistent.
+	 */
+	public static function normalize_pagbank_email( ?string $email ): string {
+		return strtolower( trim( (string) $email ) );
 	}
 
 	/**
@@ -597,7 +610,7 @@ class ApiHelpers {
 							'holder'            => array(
 								'name'    => self::sanitize_pagbank_name( $order->get_formatted_billing_full_name() ),
 								'tax_id'  => self::get_order_tax_id_api_data( $order ),
-								'email'   => $order->get_billing_email(),
+								'email'   => self::normalize_pagbank_email( $order->get_billing_email() ),
 								'address' => self::get_order_billing_address_api_data( $order ),
 							),
 						),

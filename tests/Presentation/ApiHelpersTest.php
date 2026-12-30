@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for pure helpers in ApiHelpers (name sanitizer + idempotency keys).
+ * Tests for pure helpers in ApiHelpers (name/email sanitizers + idempotency keys).
  *
  * @package PagBank_WooCommerce\Tests\Presentation
  */
@@ -43,6 +43,30 @@ class ApiHelpersTest extends TestCase {
 			'only forbidden chars'             => array( '!@#$%', '' ),
 			'empty string'                     => array( '', '' ),
 			'digits preserved'                 => array( 'Empresa 2024', 'Empresa 2024' ),
+		);
+	}
+
+	/**
+	 * The PagBank API rejects boleto payloads whose holder e-mail contains
+	 * uppercase letters (issue #46), so e-mails must be lowercased (and
+	 * trimmed) before they are sent.
+	 *
+	 * @dataProvider normalize_email_provider
+	 */
+	public function test_normalize_pagbank_email_lowercases_and_trims( ?string $input, string $expected ): void {
+		$this->assertSame( $expected, ApiHelpers::normalize_pagbank_email( $input ) );
+	}
+
+	public function normalize_email_provider(): array {
+		return array(
+			'uppercase local and domain'  => array( 'MARIA.SILVA@EXAMPLE.COM', 'maria.silva@example.com' ),
+			'mixed case'                  => array( 'Maria.Silva@Example.Com', 'maria.silva@example.com' ),
+			'already lowercase'           => array( 'maria@example.com', 'maria@example.com' ),
+			'trims surrounding spaces'    => array( '  Maria@Example.com  ', 'maria@example.com' ),
+			'plus tag and dots preserved' => array( 'Maria.Silva+Loja@Example.com', 'maria.silva+loja@example.com' ),
+			'empty string'                => array( '', '' ),
+			'only spaces'                 => array( '   ', '' ),
+			'null'                        => array( null, '' ),
 		);
 	}
 
